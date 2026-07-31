@@ -373,10 +373,23 @@ export default function useStream({
             let value: unknown = null;
 
             if (data_json != null) {
-              const data = JSON.parse(data_json);
+              let data: unknown;
+              try {
+                data = JSON.parse(data_json);
+              } catch (parseError) {
+                console.error(
+                  message.event_type +
+                    ": Failed to parse storage entry for key '" +
+                    POTREE2_STORAGE_PREFIX +
+                    key +
+                    "'",
+                  parseError,
+                );
+                data = null;
+              }
               if (
-                typeof data === "object" &&
                 data !== null &&
+                typeof data === "object" &&
                 "value" in data
               ) {
                 // Valid item was found
