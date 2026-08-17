@@ -185,11 +185,11 @@ function AppStreamSession({ app, payload, resolution, sessionId }: StreamSession
     useDisclosure();
 
   const auth = useAuth();
-  useEffect(() => {
-    if (!auth.isAuthenticated) {
-      void stream.terminate();
-    }
-  }, [auth, stream]);
+  useTerminateOnUnauthenticated(
+    auth.isAuthenticated,
+    auth.isLoading,
+    stream.terminate
+  );
 
   async function toggleFullScreen() {
     if (document.fullscreenElement) {
@@ -349,4 +349,27 @@ function AppStreamSession({ app, payload, resolution, sessionId }: StreamSession
       />
     </Stack>
   );
+}
+
+/**
+ * Terminates the stream when the user becomes unauthenticated.
+ * Does not terminate while auth state is still loading to avoid
+ * killing a stream during initialization.
+ */
+export function useTerminateOnUnauthenticated(
+  isAuthenticated: boolean,
+  isLoading: boolean,
+  terminate: () => Promise<void>
+) {
+  const terminateRef = useRef(terminate);
+
+  useEffect(() => {
+    terminateRef.current = terminate;
+  }, [terminate]);
+
+  useEffect(() => {
+    if (!isAuthenticated && !isLoading) {
+      void terminateRef.current();
+    }
+  }, [isAuthenticated, isLoading]);
 }
